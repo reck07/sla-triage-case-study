@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Service desk SLA dashboard - case study</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=DM+Sans:opsz,wght@9..40,400..700&family=JetBrains+Mono:wght@400..600&display=swap" rel="stylesheet" />
+<style>
+  :root { --cream:#FFF6E9; --ink:#17141F; --esp:#4A2E23; --coral:#FF6B4A; --lime:#C9F25C; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; padding:0; width:1440px; height:900px; overflow:hidden; }
+  body {
+    background: var(--cream); color: var(--ink);
+    font-family: "DM Sans", "Segoe UI", Arial, sans-serif;
+    padding: 24px 34px 20px;
+    display: flex; flex-direction: column; gap: 14px;
+  }
+  .display { font-family: "Bricolage Grotesque", "Segoe UI", Arial, sans-serif; }
+  header { display:flex; align-items:center; justify-content:space-between; gap:24px; }
+  .brandline { display:flex; align-items:center; gap:12px; }
+  .branddot { width:12px; height:12px; border-radius:50%; background:var(--coral); }
+  .kicker { font-size:11px; font-weight:700; letter-spacing:.16em; text-transform:uppercase; color:var(--esp); }
+  h1 { margin:3px 0 0; font-size:31px; font-weight:800; letter-spacing:-.035em; line-height:1; }
+  .tabs { display:flex; gap:6px; align-items:center; }
+  .tab { padding:8px 15px; border-radius:999px; border:1.5px solid var(--ink); font-size:12px; font-weight:700; }
+  .tab.active { background:var(--ink); color:var(--cream); }
+  .meta { text-align:right; font-size:11.5px; line-height:1.55; color:rgba(23,20,31,.65); font-weight:600; }
+  .meta b { color:var(--ink); }
+
+  .kpis { display:grid; grid-template-columns: 1.25fr 1fr 1fr 1fr; gap:14px; }
+  .kpi { border:2px solid var(--ink); border-radius:18px; padding:13px 17px 12px; display:flex; flex-direction:column; gap:3px; background:var(--cream); position:relative; overflow:hidden; }
+  .kpi.primary { background:var(--esp); color:var(--cream); border-color:var(--esp); }
+  .kpi.alert { background:var(--coral); border-color:var(--ink); }
+  .kpi .label { font-size:10.5px; font-weight:700; letter-spacing:.13em; text-transform:uppercase; opacity:.72; }
+  .kpi .value { font-size:36px; font-weight:800; letter-spacing:-.04em; line-height:1.05; }
+  .kpi .sub { font-size:11.5px; font-weight:600; opacity:.78; line-height:1.35; }
+  .kpi .pill { display:inline-block; align-self:flex-start; margin-top:3px; padding:3px 9px; border-radius:999px; background:var(--lime); color:var(--ink); font-size:10.5px; font-weight:800; letter-spacing:.05em; }
+
+  .grid { display:grid; grid-template-columns: 1.5fr 1fr; gap:16px; flex:1; min-height:0; }
+  .card { border:2px solid var(--ink); border-radius:20px; padding:15px 19px 13px; background:var(--cream); display:flex; flex-direction:column; min-height:0; }
+  .card-head { display:flex; align-items:baseline; justify-content:space-between; gap:14px; margin-bottom:8px; }
+  .card-title { font-size:18px; font-weight:800; letter-spacing:-.02em; line-height:1.1; }
+  .card-sub { font-size:11px; color:rgba(23,20,31,.64); font-weight:600; }
+  .legend { display:flex; gap:16px; align-items:center; font-size:11px; font-weight:700; color:rgba(23,20,31,.78); white-space:nowrap; }
+  .legend i { display:inline-block; width:16px; height:8px; border-radius:4px; margin-right:5px; vertical-align:middle; }
+  .chart { flex:1; min-height:0; display:flex; align-items:center; }
+  .chart svg { width:100%; height:auto; max-height:100%; }
+
+  table { width:100%; border-collapse:collapse; font-size:11.5px; }
+  th { text-align:left; font-size:9.5px; letter-spacing:.09em; text-transform:uppercase; color:rgba(23,20,31,.58); padding:0 0 7px 9px; font-weight:700; white-space:nowrap; }
+  th:first-child { padding-left:0; }
+  td { padding:8px 0 8px 9px; border-top:1.5px solid rgba(23,20,31,.16); font-weight:600; vertical-align:middle; white-space:nowrap; }
+  td:first-child { padding-left:0; font-weight:700; }
+  tr.hot td { background:rgba(255,107,74,.16); }
+  tr.hot td:first-child { border-radius:9px 0 0 9px; padding-left:7px; }
+  tr.hot td:last-child { border-radius:0 9px 9px 0; }
+  .num { text-align:right; font-variant-numeric: tabular-nums; }
+  th.num { text-align:right; }
+  td.breach { color:#B23A20; font-weight:800; }
+  .risk-pill { display:inline-block; min-width:25px; text-align:center; padding:2px 7px; border-radius:999px; background:var(--ink); color:var(--lime); font-size:11px; font-weight:800; }
+  .risk-pill.zero { background:transparent; color:rgba(23,20,31,.5); border:1.5px solid rgba(23,20,31,.28); }
+  .sla-bar { display:flex; align-items:center; gap:5px; }
+  .sla-track { display:inline-block; width:34px; height:6px; border-radius:99px; background:rgba(23,20,31,.14); overflow:hidden; }
+  .sla-fill { display:block; height:100%; border-radius:99px; background:var(--esp); }
+  .sla-fill.warn { background:var(--coral); }
+  .table-note { margin-top:12px; padding:10px 12px; border-radius:12px; background:rgba(74,46,35,.08); border:1.5px solid rgba(23,20,31,.14); font-size:10.9px; line-height:1.45; font-weight:600; color:rgba(23,20,31,.76); }
+  .table-note b { color:var(--ink); font-weight:800; }
+  .table-foot { margin-top:auto; padding-top:8px; border-top:1.5px solid rgba(23,20,31,.16); display:flex; justify-content:space-between; gap:8px; font-size:10.5px; font-weight:700; color:rgba(23,20,31,.68); }
+
+  .bottom { display:grid; grid-template-columns: 1.55fr 1fr; gap:16px; }
+  .insight { background:var(--lime); border:2px solid var(--ink); border-radius:20px; padding:12px 18px 13px; display:flex; flex-direction:column; gap:4px; justify-content:center; }
+  .insight .tag { font-size:10px; font-weight:800; letter-spacing:.15em; text-transform:uppercase; }
+  .insight p { margin:0; font-size:13.2px; font-weight:600; line-height:1.42; }
+  .insight b { font-weight:800; }
+  .datanote { border:2px solid var(--ink); border-radius:20px; padding:12px 18px 13px; display:flex; flex-direction:column; gap:4px; justify-content:center; background:var(--cream); }
+  .datanote .tag { font-size:10px; font-weight:800; letter-spacing:.15em; text-transform:uppercase; color:var(--esp); }
+  .datanote p { margin:0; font-size:11.2px; line-height:1.46; color:rgba(23,20,31,.78); font-weight:600; }
+  .foot { display:flex; justify-content:space-between; font-size:10.5px; color:rgba(23,20,31,.52); font-weight:600; }
+</style>
+</head>
+<body>
+  <header>
+    <div>
+      <div class="brandline"><span class="branddot"></span><span class="kicker">Operations analytics &middot; Case study 01</span></div>
+      <h1 class="display">Service desk &mdash; SLA &amp; backlog risk</h1>
+    </div>
+    <div class="tabs">
+      <span class="tab active">Overview</span><span class="tab">Queues</span><span class="tab">Tickets</span>
+    </div>
+    <div class="meta">
+      <b>Synthetic dataset</b> &middot; 12,480 tickets &middot; 6 queues &middot; 30 days<br />
+      Snapshot 18 Mar 2026, 09:42 IST &middot; <b>DQ gate passed</b>
+    </div>
+  </header>
+
+  <section class="kpis">
+    <div class="kpi primary">
+      <span class="label">First-response SLA attainment</span>
+      <span class="value display">92.0%</span>
+      <span class="pill">+2.0 pts vs 90% target</span>
+    </div>
+    <div class="kpi">
+      <span class="label">Open backlog</span>
+      <span class="value display">1,284</span>
+      <span class="sub">150 still awaiting first response</span>
+    </div>
+    <div class="kpi alert">
+      <span class="label">At risk &middot; due in &lt; 4h</span>
+      <span class="value display">53</span>
+      <span class="sub">Billing carries 27 of 53 (50.9%)</span>
+    </div>
+    <div class="kpi">
+      <span class="label">Avg first response</span>
+      <span class="value display">3.9h</span>
+      <span class="sub">Across 12,330 responded tickets</span>
+    </div>
+  </section>
+
+  <section class="grid">
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title display">Daily ticket flow</div>
+          <div class="card-sub">Created vs resolved &middot; last 14 full days &middot; created +1,065 net</div>
+        </div>
+        <div class="legend">
+          <span><i style="background:var(--coral)"></i>Created</span>
+          <span><i style="background:var(--esp)"></i>Resolved</span>
+        </div>
+      </div>
+      <div class="chart">
+        <svg viewBox="0 0 760 300" width="100%" height="100%" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+<line x1="46" y1="18.0" x2="748" y2="18.0" stroke="#17141F" stroke-opacity=".12" stroke-width="1"/>
+<text x="36" y="22.0" text-anchor="end" font-family="DM Sans, Segoe UI, sans-serif" font-size="11" font-weight="600" fill="#17141F" fill-opacity=".55">600</text>
+<line x1="46" y1="85.5" x2="748" y2="85.5" stroke="#17141F" stroke-opacity=".12" stroke-width="1"/>
+<text x="36" y="89.5" text-anchor="end" font-family="DM Sans, Segoe UI, sans-serif" font-size="11" font-weight="600" fill="#17141F" fill-opacity=".55">450</text>
+<line x1="46" y1="153.0" x2="748" y2="153.0" stroke="#17141F" stroke-opacity=".12" stroke-width="1"/>
+<text x="36" y="157.0" text-anchor="end" font-family="DM Sans, Segoe UI, sans-serif" font-size="11" font-weight="600" fill="#17141F" fill-opacity=".55">300</text>
+<line x1="46" y1="220.5" x2="748" y2="220.5" stroke="#17141F" stroke-opacity=".12" stroke-width="1"/>
+<text x="36" y="224.5" text-anchor="end" font-family="DM Sans, Segoe UI, sans-serif" font-size="11" font-weight="600" fill="#17141F" fill-opacity=".55">150</text>
+<line x1="46" y1="288.0" x2="748" y2="288.0" stroke="#17141F" stroke-opacity=".12" stroke-width="1"/>
+<text x="36" y="292.0" text-anchor="end" font-family="DM Sans, Segoe UI, sans-serif" font-size="11" font-weight="600" fill="#17141F" fill-opacity=".55">0</text>
+<rect x="55.1" y="106.2" width="15" height="181.8" rx="3" fill="#FF6B4A"><title>2026-03-04: 404</title></rect>
+<rect x="72.1" y="118.8" width="15" height="169.2" rx="3" fill="#4A2E23"><title>2026-03-04: 376</title></rect>
+<text x="71.1" y="296" text-anchor="middle" font-family="DM Sans, Segoe UI, sans-serif" font-size="10.5" font-weight="600" fill="#17141F" fill-opacity=".58">04 Mar</text>
+<rect x="105.2" y="121.5" width="15" height="166.5" rx="3" fill="#FF6B4A"><title>2026-03-05: 370</title></rect>
+<rect x="122.2" y="105.3" width="15" height="182.7" rx="3" fill="#4A2E23"><title>2026-03-05: 406</title></rect>
+<rect x="155.4" y="121.1" width="15" height="166.9" rx="3" fill="#FF6B4A"><title>2026-03-06: 371</title></rect>
+<rect x="172.4" y="127.3" width="15" height="160.7" rx="3" fill="#4A2E23"><title>2026-03-06: 357</title></rect>
+<text x="171.4" y="296" text-anchor="middle" font-family="DM Sans, Segoe UI, sans-serif" font-size="10.5" font-weight="600" fill="#17141F" fill-opacity=".58">06 Mar</text>
+<rect x="205.5" y="103.5" width="15" height="184.5" rx="3" fill="#FF6B4A"><title>2026-03-07: 410</title></rect>
+<rect x="222.5" y="108.9" width="15" height="179.1" rx="3" fill="#4A2E23"><title>2026-03-07: 398</title></rect>
+<rect x="255.6" y="72.4" width="15" height="215.6" rx="3" fill="#FF6B4A"><title>2026-03-08: 479</title></rect>
+<rect x="272.6" y="112.5" width="15" height="175.5" rx="3" fill="#4A2E23"><title>2026-03-08: 390</title></rect>
+<text x="271.6" y="296" text-anchor="middle" font-family="DM Sans, Segoe UI, sans-serif" font-size="10.5" font-weight="600" fill="#17141F" fill-opacity=".58">08 Mar</text>
+<rect x="305.8" y="79.7" width="15" height="208.3" rx="3" fill="#FF6B4A"><title>2026-03-09: 463</title></rect>
+<rect x="322.8" y="123.3" width="15" height="164.7" rx="3" fill="#4A2E23"><title>2026-03-09: 366</title></rect>
+<rect x="355.9" y="72.9" width="15" height="215.1" rx="3" fill="#FF6B4A"><title>2026-03-10: 478</title></rect>
+<rect x="372.9" y="126.4" width="15" height="161.6" rx="3" fill="#4A2E23"><title>2026-03-10: 359</title></rect>
+<text x="371.9" y="296" text-anchor="middle" font-family="DM Sans, Segoe UI, sans-serif" font-size="10.5" font-weight="600" fill="#17141F" fill-opacity=".58">10 Mar</text>
+<rect x="406.1" y="58.9" width="15" height="229.1" rx="3" fill="#FF6B4A"><title>2026-03-11: 509</title></rect>
+<rect x="423.1" y="111.6" width="15" height="176.4" rx="3" fill="#4A2E23"><title>2026-03-11: 392</title></rect>
+<rect x="456.2" y="69.8" width="15" height="218.2" rx="3" fill="#FF6B4A"><title>2026-03-12: 485</title></rect>
+<rect x="473.2" y="122.4" width="15" height="165.6" rx="3" fill="#4A2E23"><title>2026-03-12: 368</title></rect>
+<text x="472.2" y="296" text-anchor="middle" font-family="DM Sans, Segoe UI, sans-serif" font-size="10.5" font-weight="600" fill="#17141F" fill-opacity=".58">12 Mar</text>
+<rect x="506.4" y="70.2" width="15" height="217.8" rx="3" fill="#FF6B4A"><title>2026-03-13: 484</title></rect>
+<rect x="523.4" y="115.2" width="15" height="172.8" rx="3" fill="#4A2E23"><title>2026-03-13: 384</title></rect>
+<rect x="556.5" y="48.6" width="15" height="239.4" rx="3" fill="#FF6B4A"><title>2026-03-14: 532</title></rect>
+<rect x="573.5" y="107.1" width="15" height="180.9" rx="3" fill="#4A2E23"><title>2026-03-14: 402</title></rect>
+<text x="572.5" y="296" text-anchor="middle" font-family="DM Sans, Segoe UI, sans-serif" font-size="10.5" font-weight="600" fill="#17141F" fill-opacity=".58">14 Mar</text>
+<rect x="606.6" y="63.9" width="15" height="224.1" rx="3" fill="#FF6B4A"><title>2026-03-15: 498</title></rect>
+<rect x="623.6" y="115.2" width="15" height="172.8" rx="3" fill="#4A2E23"><title>2026-03-15: 384</title></rect>
+<rect x="656.8" y="79.2" width="15" height="208.8" rx="3" fill="#FF6B4A"><title>2026-03-16: 464</title></rect>
+<rect x="673.8" y="124.7" width="15" height="163.3" rx="3" fill="#4A2E23"><title>2026-03-16: 363</title></rect>
+<text x="672.8" y="296" text-anchor="middle" font-family="DM Sans, Segoe UI, sans-serif" font-size="10.5" font-weight="600" fill="#17141F" fill-opacity=".58">16 Mar</text>
+<rect x="706.9" y="87.3" width="15" height="200.7" rx="3" fill="#FF6B4A"><title>2026-03-17: 446</title></rect>
+<rect x="723.9" y="115.7" width="15" height="172.3" rx="3" fill="#4A2E23"><title>2026-03-17: 383</title></rect>
+</svg>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title display">Queue risk table</div>
+          <div class="card-sub">Unresponded open tickets &middot; fixed snapshot</div>
+        </div>
+        <div class="card-sub">Sorted by at risk</div>
+      </div>
+      <table>
+        <thead>
+          <tr><th>Queue</th><th class="num">Unresp.</th><th class="num">Breached</th><th class="num">At risk</th><th>SLA met</th><th class="num">Next</th></tr>
+        </thead>
+        <tbody>
+          <tr class="hot"><td>Billing</td><td class="num">61</td><td class="num breach">4</td><td class="num"><span class="risk-pill">27</span></td><td><div class="sla-bar"><span>89.5%</span><span class="sla-track"><span class="sla-fill warn" style="width:90%"></span></span></div></td><td class="num">0.2h</td></tr>
+          <tr><td>Technical</td><td class="num">37</td><td class="num breach">6</td><td class="num"><span class="risk-pill">15</span></td><td><div class="sla-bar"><span>93.2%</span><span class="sla-track"><span class="sla-fill" style="width:93%"></span></span></div></td><td class="num">0.3h</td></tr>
+          <tr><td>Onboarding</td><td class="num">22</td><td class="num breach">1</td><td class="num"><span class="risk-pill">5</span></td><td><div class="sla-bar"><span>94.4%</span><span class="sla-track"><span class="sla-fill" style="width:94%"></span></span></div></td><td class="num">0.6h</td></tr>
+          <tr><td>Refunds</td><td class="num">11</td><td class="num">0</td><td class="num"><span class="risk-pill">3</span></td><td><div class="sla-bar"><span>91.0%</span><span class="sla-track"><span class="sla-fill" style="width:91%"></span></span></div></td><td class="num">0.8h</td></tr>
+          <tr><td>General</td><td class="num">4</td><td class="num">0</td><td class="num"><span class="risk-pill">2</span></td><td><div class="sla-bar"><span>95.4%</span><span class="sla-track"><span class="sla-fill" style="width:95%"></span></span></div></td><td class="num">0.2h</td></tr>
+          <tr><td>Complaints</td><td class="num">15</td><td class="num breach">2</td><td class="num"><span class="risk-pill">1</span></td><td><div class="sla-bar"><span>89.2%</span><span class="sla-track"><span class="sla-fill warn" style="width:89%"></span></span></div></td><td class="num">2.6h</td></tr>
+        </tbody>
+      </table>
+      <div class="table-note">
+        <b>SLA met</b> = first response inside each queue's 5&ndash;8h target, across responded tickets. Billing (89.5%) and Complaints (89.2%) sit below the 90% target; the others clear it.
+      </div>
+      <div class="table-foot">
+        <span>Unresponded: 150</span>
+        <span>Breached: 13</span>
+        <span>At risk: 53</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="bottom">
+    <div class="insight">
+      <span class="tag">Readout for the 12:00 huddle</span>
+      <p><b>Billing carries 27 of 53 tickets due within four hours (50.9% of the risk)</b> on 40.7% of unresponded tickets. 13 tickets are already breached, 4 of them in Billing; clear those first, then protect Billing's next breach in 0.2h.</p>
+    </div>
+    <div class="datanote">
+      <span class="tag">Data-quality gate &middot; before refresh</span>
+      <p>Raw 12,620 = clean 12,480 + quarantined 140. Duplicate keys 84 · null/unknown dimensions 37 · impossible timestamps 19. Fixed snapshot 18 Mar 2026, 09:42 IST. <b>Gate: passed.</b></p>
+    </div>
+  </section>
+  <div class="foot"><span>Portfolio case study &middot; synthetic data &middot; no employer or client records</span><span>Fixed snapshot 18 Mar 2026 &middot; MySQL 8</span></div>
+</body>
+</html>

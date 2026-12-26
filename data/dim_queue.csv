@@ -1,0 +1,7 @@
+queue_id,queue_name,sla_first_response_hrs
+1,Billing,6
+2,Technical,8
+3,Onboarding,8
+4,Refunds,6
+5,Complaints,5
+6,General,8
